@@ -2,6 +2,13 @@
 
 See this file for notable changes between versions.
 
+## [1.19.0](https://github.com/datafold/terraform-aws-datafold/compare/v1.18.0...v1.19.0) (2026-12-04)
+
+
+### Features
+
+* Keep EKS audit logs and RDS logs a year, send VPC flow logs to an S3 bucket (ENG-6343) ([f922952](https://github.com/datafold/terraform-aws-datafold/commit/f922952eda1d0e690ac25bbcef2b6a88c17b193a))
+
 ## [1.18.0](https://github.com/datafold/terraform-aws-datafold/compare/v1.17.0...v1.18.0) (2026-11-15)
 
 
