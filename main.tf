@@ -6,6 +6,7 @@ module "networking" {
   vpc_private_subnets                = var.vpc_private_subnets
   vpc_public_subnets                 = var.vpc_public_subnets
   deploy_vpc_flow_logs               = var.deploy_vpc_flow_logs
+  vpc_flow_logs_s3_bucket_arn        = var.vpc_flow_logs_s3_bucket_arn
   vpc_create_nat_gateway             = var.vpc_create_nat_gateway
   nat_gateway_public_ip              = var.nat_gateway_public_ip
   vpc_propagating_vgws               = var.vpc_propagating_vgws
@@ -448,6 +449,9 @@ module "eks" {
   k8s_public_access_cidrs    = var.k8s_public_access_cidrs
   k8s_endpoint_public_access = var.k8s_endpoint_public_access
 
+  control_plane_log_types          = var.k8s_control_plane_log_types
+  control_plane_log_retention_days = var.k8s_control_plane_log_retention_days
+
   k8s_access_bedrock           = var.k8s_access_bedrock
   clickhouse_backup_bucket_arn = local.clickhouse_backup_bucket_arn
   cloudwatch_observability     = var.cloudwatch_observability
@@ -538,6 +542,7 @@ module "database" {
   rds_extra_tags                            = var.rds_extra_tags
   security_group_id                         = local.db_security_group_id
   db_extra_parameters                       = var.db_extra_parameters
+  rds_log_retention_days                    = var.rds_log_retention_days
   rds_multi_az                              = var.rds_multi_az
   rds_copy_tags_to_snapshot                 = var.rds_copy_tags_to_snapshot
   rds_performance_insights_enabled          = var.rds_performance_insights_enabled

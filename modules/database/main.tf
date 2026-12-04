@@ -55,6 +55,10 @@ module "db" {
   backup_window                   = var.rds_backup_window
   enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
 
+  # See the root variable rds_log_retention_days: existing groups need an import first.
+  create_cloudwatch_log_group            = var.rds_log_retention_days != null
+  cloudwatch_log_group_retention_in_days = coalesce(var.rds_log_retention_days, 7)
+
   # Only uncomment this if ever a restore needs to happen
   # from a snapshot
   # snapshot_identifier = data.aws_db_snapshot.latest_prod_snapshot.id

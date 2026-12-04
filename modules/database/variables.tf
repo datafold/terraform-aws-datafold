@@ -235,3 +235,9 @@ variable "rds_monitoring_interval" {
   default     = 0
   description = "RDS monitoring interval"
 }
+
+variable "rds_log_retention_days" {
+  type        = number
+  default     = null
+  description = "When set, manage the RDS log groups with this retention (null leaves them to RDS)"
+}

@@ -3,7 +3,7 @@
 # ┗┛ ╹  ┗━╸   ╹  ┗━╸┗━┛┗┻┛   ┗━╸┗━┛┗━┛┗━┛
 
 resource "aws_iam_role" "vpc_flow_logs" {
-  count = var.deploy_vpc_flow_logs ? 1 : 0
+  count = local.flow_logs_to_cloudwatch ? 1 : 0
   name  = "${var.deployment_name}-vpc-flow-logs-role"
 
   assume_role_policy = <<EOF
@@ -24,7 +24,7 @@ EOF
 }
 
 resource "aws_iam_role_policy" "vpc_flow_logs" {
-  count = var.deploy_vpc_flow_logs ? 1 : 0
+  count = local.flow_logs_to_cloudwatch ? 1 : 0
   name  = "${var.deployment_name}-vpc-flow-logs-role-policy"
   role  = one(aws_iam_role.vpc_flow_logs[*].id)
 

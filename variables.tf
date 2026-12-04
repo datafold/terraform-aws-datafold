@@ -189,6 +189,18 @@ variable "deploy_vpc_flow_logs" {
   description = "Activates the VPC flow logs if set."
 }
 
+variable "vpc_flow_logs_s3_bucket_arn" {
+  type        = string
+  default     = null
+  description = <<-EOT
+    With deploy_vpc_flow_logs: the S3 bucket the flow logs are delivered to, in Parquet with
+    hourly Hive-compatible prefixes. For a deployment in Datafold's AWS organization this is
+    the Log Archive bucket arn:aws:s3:::datafold-log-archive-flow-logs (30 days). Null keeps
+    the old CloudWatch log group in the deployment's own account. Switching from CloudWatch
+    to S3 removes that log group and its IAM role.
+  EOT
+}
+
 variable "vpc_create_nat_gateway" {
   type        = bool
   default     = true
@@ -1094,3 +1106,37 @@ variable "temporal_postgres_namespace" {
   description = "Kubernetes namespace where the Temporal PostgreSQL CRD (and postgres-pod service account) is deployed."
 }
 
+
+variable "k8s_control_plane_log_types" {
+  type        = list(string)
+  default     = ["audit", "authenticator"]
+  description = <<-EOT
+    EKS control plane log types sent to CloudWatch. audit and authenticator are the access
+    record (who did what to the cluster, who signed in as which identity); api, scheduler and
+    controllerManager are operational. They all share one log group, so whatever is on is
+    kept for k8s_control_plane_log_retention_days.
+  EOT
+}
+
+variable "k8s_control_plane_log_retention_days" {
+  type        = number
+  default     = 365
+  description = "Retention of the EKS control plane log group /aws/eks/<cluster>/cluster. One year: the access record of the cluster."
+}
+
+variable "rds_log_retention_days" {
+  type        = number
+  default     = null
+  description = <<-EOT
+    When set, the module manages the RDS log groups (/aws/rds/instance/<id>/postgresql and
+    /upgrade) with this retention. RDS creates those groups itself, without retention, the
+    first time it exports, so an existing database needs an import in the root module before
+    the first apply with this set:
+      import {
+        to = module.<name>.module.database[0].module.db[0].module.db_instance.aws_cloudwatch_log_group.this["postgresql"]
+        id = "/aws/rds/instance/<id>/postgresql"
+      }
+    (and the same for "upgrade"). Null leaves them to RDS. With log_connections on (see
+    db_extra_parameters) the postgresql log is the database's access record.
+  EOT
+}
