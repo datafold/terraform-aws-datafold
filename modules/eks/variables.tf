@@ -248,3 +248,15 @@ variable "cloudwatch_observability" {
   default     = {}
   description = "Container logs to CloudWatch Logs through the amazon-cloudwatch-observability add-on (cloudwatch.tf). configuration_values replaces the module's add-on configuration (JSON)."
 }
+
+variable "control_plane_log_types" {
+  type        = list(string)
+  default     = ["audit", "authenticator"]
+  description = "EKS control plane log types sent to CloudWatch Logs"
+}
+
+variable "control_plane_log_retention_days" {
+  type        = number
+  default     = 365
+  description = "Retention of the control plane log group"
+}

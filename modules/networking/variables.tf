@@ -46,6 +46,12 @@ variable "deploy_vpc_flow_logs" {
   description = "Flag weither or not to deploy vpc flow logs"
 }
 
+variable "vpc_flow_logs_s3_bucket_arn" {
+  type        = string
+  default     = null
+  description = "With deploy_vpc_flow_logs: the S3 bucket the flow logs go to (Parquet, hourly Hive prefixes). Null keeps the CloudWatch log group in the deployment's account."
+}
+
 variable "vpc_create_nat_gateway" {
   type        = bool
   default     = true

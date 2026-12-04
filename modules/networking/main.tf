@@ -165,17 +165,57 @@ data "aws_route_tables" "ensured_public_subnet_route_table" {
 #  ┃┏┛┣━┛┃     ┣╸ ┃  ┃ ┃┃╻┃   ┃  ┃ ┃┃╺┓┗━┓
 #  ┗┛ ╹  ┗━╸   ╹  ┗━╸┗━┛┗┻┛   ┗━╸┗━┛┗━┛┗━┛
 
+# Two destinations. With vpc_flow_logs_s3_bucket_arn set (the organization's Log Archive
+# bucket, which admits delivery.logs from every account of the organization and keeps 30
+# days), the VPC writes there directly: Parquet, Hive-compatible prefixes, one prefix per
+# hour, the record format below, read with Athena from the Security Tooling account
+# (cloud-infra, security-tooling/athena_flow_logs.tf). No log group, no IAM role. Without it,
+# the old CloudWatch log group in the deployment's own account, which never expires: kept
+# for deployments outside the organization.
+locals {
+  flow_logs_to_s3         = var.deploy_vpc_flow_logs && var.vpc_flow_logs_s3_bucket_arn != null
+  flow_logs_to_cloudwatch = var.deploy_vpc_flow_logs && var.vpc_flow_logs_s3_bucket_arn == null
+
+  # The default fields plus the ones that make a record readable without a lookup: which
+  # VPC and subnet, the addresses behind a NAT or a pod ENI, direction and AWS service.
+  # cloud-infra's flow_logs table has these columns; change both together.
+  flow_log_format = join(" ", [for f in [
+    "version", "account-id", "interface-id", "srcaddr", "dstaddr", "srcport", "dstport",
+    "protocol", "packets", "bytes", "start", "end", "action", "log-status", "vpc-id",
+    "subnet-id", "instance-id", "tcp-flags", "type", "pkt-srcaddr", "pkt-dstaddr", "region",
+    "az-id", "flow-direction", "traffic-path", "pkt-src-aws-service", "pkt-dst-aws-service",
+  ] : "$${${f}}"])
+}
+
 resource "aws_cloudwatch_log_group" "vpc_flow_logs" {
-  count = var.deploy_vpc_flow_logs ? 1 : 0
+  count = local.flow_logs_to_cloudwatch ? 1 : 0
   name  = "${var.deployment_name}-vpc-flow-logs-cw-log-group"
 }
 
 resource "aws_flow_log" "this" {
-  count           = var.deploy_vpc_flow_logs ? 1 : 0
+  count           = local.flow_logs_to_cloudwatch ? 1 : 0
   iam_role_arn    = one(aws_iam_role.vpc_flow_logs[*].arn)
   log_destination = one(aws_cloudwatch_log_group.vpc_flow_logs[*].arn)
   traffic_type    = "ALL"
   vpc_id          = local.vpc_id
+}
+
+resource "aws_flow_log" "s3" {
+  count                    = local.flow_logs_to_s3 ? 1 : 0
+  log_destination_type     = "s3"
+  log_destination          = var.vpc_flow_logs_s3_bucket_arn
+  log_format               = local.flow_log_format
+  max_aggregation_interval = 600
+  traffic_type             = "ALL"
+  vpc_id                   = local.vpc_id
+
+  destination_options {
+    file_format                = "parquet"
+    hive_compatible_partitions = true
+    per_hour_partition         = true
+  }
+
+  tags = { Name = "${var.deployment_name}-vpc-flow-logs" }
 }
 
 # ╻ ╻┏━┓┏━╸┏━╸

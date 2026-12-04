@@ -91,6 +91,9 @@ module "eks" {
 
   enable_irsa = true
 
+  enabled_log_types                      = var.control_plane_log_types
+  cloudwatch_log_group_retention_in_days = var.control_plane_log_retention_days
+
   addons = {
     coredns = {
       most_recent    = true
